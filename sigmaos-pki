@@ -77,7 +77,7 @@ EOF
 
 issue_cert() {
     have || return 2
-    local dir="$1" name="$2" type="${3:-server}"
+    local dir="${1:-}" name="${2:-}" type="${3:-server}"
     [[ -n "$dir" && -n "$name" ]] || { echo "Usage: $PROG issue DIR NAME [server|client|ca]" >&2; return 1; }
     [[ -f "$dir/private/ca.key" ]] || { echo "$PROG: no CA in $dir (run init first)" >&2; return 1; }
     local extf="$dir/$name.ext"
@@ -101,7 +101,7 @@ cmd_issue() { issue_cert "$@"; }
 
 cmd_revoke() {
     have || return 2
-    local dir="$1" name="${2:-}"
+    local dir="${1:-}" name="${2:-}"
     [[ -n "$dir" && -n "$name" ]] || { echo "Usage: $PROG revoke DIR NAME" >&2; return 1; }
     [[ -f "$dir/certs/$name.crt" ]] || { echo "$PROG: no cert $name" >&2; return 1; }
     mv "$dir/certs/$name.crt" "$dir/certs/$name.crt.revoked"
