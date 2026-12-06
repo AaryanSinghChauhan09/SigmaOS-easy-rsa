@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# sigmaos-pki — easy-rsa-style PKI helper for SigmaOS.
+# Init a CA, issue/revoke server+client certs, build CRL.
+# Inspired by easy-rsa(1), step-ca, and `openssl ca` workflows.
+#
+# Commands:
+#   sigmaos-pki init DIR [CA_CN]         Create CA in DIR (default ~/pki)
+#   sigmaos-pki issue DIR NAME [server|client|ca]
+#   sigmaos-pki revoke DIR NAME          Revoke cert + rebuild CRL
+#   sigmaos-pki list DIR                 List issued certs
+#   -h, --help                           Show this help
+#
+# Uses openssl(1) with a minimal index/serial setup. Exit code: 0 ok,
+# 1 usage, 2 openssl missing.
+
+set -u
+PROG="sigmaos-pki"
+OPENSSL="${SIGMAOS_OPENSSL:-openssl}"
+DAYS_CA="${SIGMAOS_PKI_DAYS_CA:-3650}"
+DAYS_CERT="${SIGMAOS_PKI_DAYS_CERT:-825}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  init DIR [CA_CN]           Init CA (default CN=SigmaOS CA)
+  issue DIR NAME [TYPE]      Issue cert (server|client|ca, default server)
+  revoke DIR NAME            Revoke cert, rebuild CRL
+  list DIR                   List certs
+  -h, --help                 Show this help
+EOF
+}
+
+have() { command -v "$OPENSSL" >/dev/null 2>&1 || { echo "$PROG: openssl missing" >&2; return 2; }; }
+
+pki_dir() {
+    local d="$1"
+    mkdir -p "$d"/{private,certs,crl,newcerts}
+    touch "$d/index.txt" "$d/serial"
+    [[ -s "$d/serial" ]] || echo 1000 > "$d/serial"
+    echo "$d"
+}
+
+cmd_init() {
+    have || return 2
+    local dir="${1:-$HOME/pki}" cn="${2:-SigmaOS CA}"
+    dir=$(pki_dir "$dir")
+    if [[ -f "$dir/private/ca.key" ]]; then echo "CA already exists: $dir"; return 0; fi
+    "$OPENSSL" genrsa -out "$dir/private/ca.key" 4096 2>/dev/null
+    "$OPENSSL" req -x509 -new -nodes -key "$dir/private/ca.key" \
+        -sha256 -days "$DAYS_CA" -out "$dir/certs/ca.crt" \
+        -subj "/CN=$cn" 2>/dev/null
+    cat > "$dir/openssl.cnf" <<EOF
+[ ca ]
+default_ca = CA_default
+[ CA_default ]
+dir = $dir
+database = \$dir/index.txt
+new_certs_dir = \$dir/newcerts
+certificate = \$dir/certs/ca.crt
+private_key = \$dir/private/ca.key
+serial = \$dir/serial
+crlnumber = \$dir/crlnumber
+default_md = sha256
+default_days = $DAYS_CERT
+policy = policy_any
+copy_extensions = copy
+[ policy_any ]
+commonName = supplied
+[ req ]
+distinguished_name = dn
+[ dn ]
+EOF
+    echo 1000 > "$dir/crlnumber" 2>/dev/null || true
+    echo "CA initialized: $dir"
+}
+
+issue_cert() {
+    have || return 2
+    local dir="$1" name="$2" type="${3:-server}"
+    [[ -n "$dir" && -n "$name" ]] || { echo "Usage: $PROG issue DIR NAME [server|client|ca]" >&2; return 1; }
+    [[ -f "$dir/private/ca.key" ]] || { echo "$PROG: no CA in $dir (run init first)" >&2; return 1; }
+    local extf="$dir/$name.ext"
+    case "$type" in
+        server) printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$name" > "$extf" ;;
+        client) printf 'extendedKeyUsage=clientAuth\n' > "$extf" ;;
+        ca)     printf 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n' > "$extf" ;;
+        *) echo "type must be server|client|ca" >&2; return 1 ;;
+    esac
+    "$OPENSSL" genrsa -out "$dir/private/$name.key" 2048 2>/dev/null
+    "$OPENSSL" req -new -key "$dir/private/$name.key" -out "$dir/$name.csr" \
+        -subj "/CN=$name" 2>/dev/null
+    "$OPENSSL" x509 -req -in "$dir/$name.csr" -CA "$dir/certs/ca.crt" \
+        -CAkey "$dir/private/ca.key" -CAcreateserial -days "$DAYS_CERT" \
+        -extfile "$extf" -out "$dir/certs/$name.crt" 2>/dev/null
+    rm -f "$dir/$name.csr" "$extf"
+    echo "issued: $dir/certs/$name.crt ($type)"
+}
+
+cmd_issue() { issue_cert "$@"; }
+
+cmd_revoke() {
+    have || return 2
+    local dir="$1" name="${2:-}"
+    [[ -n "$dir" && -n "$name" ]] || { echo "Usage: $PROG revoke DIR NAME" >&2; return 1; }
+    [[ -f "$dir/certs/$name.crt" ]] || { echo "$PROG: no cert $name" >&2; return 1; }
+    mv "$dir/certs/$name.crt" "$dir/certs/$name.crt.revoked"
+    { echo "$name"; date -u +%Y%m%d%H%M%SZ; } >> "$dir/index.txt.revoked"
+    "$OPENSSL" ca -config "$dir/openssl.cnf" -gencrl -out "$dir/crl/ca.crl" 2>/dev/null || true
+    echo "revoked: $name"
+}
+
+cmd_list() {
+    have || return 2
+    local dir="${1:-}"
+    [[ -n "$dir" && -d "$dir/certs" ]] || { echo "Usage: $PROG list DIR" >&2; return 1; }
+    ls "$dir/certs/" | grep -v '^ca\.crt$'
+}
+
+case "${1:-}" in
+    init)   shift; cmd_init "$@" ;;
+    issue)  shift; cmd_issue "$@" ;;
+    revoke) shift; cmd_revoke "$@" ;;
+    list)   shift; cmd_list "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")     usage >&2; exit 1 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
