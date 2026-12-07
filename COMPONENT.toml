@@ -1,0 +1,19 @@
+[component]
+name = "sigmaos-pki"
+kind = "tool"
+version = "0.1.0"
+license = "GPL-3.0-or-later"
+description = "easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL"
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["pki"]
+depends_on = []
+
+[maturity]
+status = "Beta"
+test_evidence = "Manual CLI verification; see script --help"
