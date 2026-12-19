@@ -1,6 +1,6 @@
 ---
 name: sigmaos-easy-rsa-maintenance
-description: Maintain SigmaOS-easy-rsa (sigmaos): easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
+description: "Maintain SigmaOS-easy-rsa (sigmaos): easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL"
 ---
 
 # SigmaOS-easy-rsa Maintenance & Parity Skill
