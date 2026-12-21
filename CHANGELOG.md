@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to `SigmaOS-easy-rsa` are documented in this file.
+## Unreleased
 
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
+### Fixed
 
-## [Unreleased]
+- guard unbound args under set -u in issue/revoke (2026-12-06, `4e123bb`)
 
-### Added
+### Changed
 
-- Initial SigmaOS component implementation: easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `627de8a`)
+- Initial component: SigmaOS-easy-rsa (2026-12-06, `74861f2`)
