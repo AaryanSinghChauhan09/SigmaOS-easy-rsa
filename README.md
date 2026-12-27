@@ -2,8 +2,8 @@
 
 - **Description:** easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
 - **Kind:** tool
-- **Language:** Rust · **Maturity:** Beta
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-pki`
+- **Language:** shell · **Maturity:** Beta
+- **Implementation:** shell tool(s): `sigmaos-pki`
 - **Tests:** `tests/` present
 - **Provides:** `pki`
 
@@ -27,10 +27,6 @@ Manual CLI verification; see script --help
 ## Quick start
 
 ```sh
-(no build recipe — see AGENTS.md)
-```
-
-```sh
 ./sigmaos-pki --help
 ```
 
@@ -42,7 +38,8 @@ Manual CLI verification; see script --help
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-pki
+./sigmaos-pki
 ```
 
 ## Agent notes
