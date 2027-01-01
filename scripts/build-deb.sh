@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
- easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
+ SigmaOS component: easy-rsa-style PKI helper: CA init, cert issue/revoke, CRL
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
