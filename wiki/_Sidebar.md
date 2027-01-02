@@ -1,6 +1,7 @@
 ## SigmaOS-easy-rsa
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-easy-rsa — Development Plan
 - [easy-rsa_Wiki](easy-rsa_Wiki.md) — SigmaOS-easy-rsa Component Wiki
 
 ## Fleet
